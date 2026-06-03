@@ -42,7 +42,7 @@ export default function DetailPage() {
     setSelectedJpeg(0);
   }, [variant]);
 
-  function handleMouseMove(e) {
+  function handleMouseMoveRAF(e) {
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -58,6 +58,24 @@ export default function DetailPage() {
       });
     }
   }
+
+  // CSS-transform zoom handlers for main JPEG
+  const [zoomStyle, setZoomStyle] = useState({});
+
+  const handleMouseMove = (e) => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - left) / width) * 100;
+    const y = ((e.clientY - top) / height) * 100;
+    setZoomStyle({
+      transformOrigin: `${x}% ${y}%`,
+      transform: 'scale(2.5)',
+      transition: 'transform 0.1s ease',
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setZoomStyle({ transform: 'scale(1)', transition: 'transform 0.3s ease' });
+  };
 
   function handleRawMouseMove(e) {
     const el = rawContainerRef.current;
@@ -104,32 +122,19 @@ export default function DetailPage() {
             style={{ borderWidth: "0.5px" }}
           >
             <div
-              ref={containerRef}
+              style={{ overflow: 'hidden', cursor: 'zoom-in' }}
               onMouseMove={handleMouseMove}
-              onMouseEnter={() => setIsZoomed(true)}
-              onMouseLeave={() => setIsZoomed(false)}
-              className="relative aspect-[4/1] bg-neutral-100 flex items-center justify-center"
+              onMouseLeave={handleMouseLeave}
+              className="aspect-[4/1] bg-neutral-100 flex items-center justify-center"
             >
               {mainSrc ? (
-                <img src={mainSrc} alt={`${variant} main`} className="h-full w-full object-contain" />
+                <img
+                  src={mainSrc}
+                  alt={`${variant} main`}
+                  style={{ width: '100%', display: 'block', ...zoomStyle }}
+                />
               ) : (
                 <span className="text-neutral-300 text-sm">No JPEG</span>
-              )}
-
-              {/* Zoom box (separate panel to the right) */}
-              {isZoomed && mainSrc && (
-                <div className="absolute top-0 left-full ml-4 w-96 h-24 overflow-hidden rounded-md border bg-white z-50">
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      backgroundImage: `url(${mainSrc})`,
-                      backgroundRepeat: "no-repeat",
-                      backgroundSize: `${ZOOM_LEVEL * 100}%`,
-                      backgroundPosition: `${zoomPos.xPercent}% ${zoomPos.yPercent}%`,
-                    }}
-                  />
-                </div>
               )}
             </div>
           </div>
