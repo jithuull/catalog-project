@@ -34,9 +34,21 @@ export default function DetailPage() {
   // RAW CSS-transform zoom state
   const [rawZoomStyle, setRawZoomStyle] = useState({});
 
+  const [scale, setScale] = useState(1);
+
   useEffect(() => {
     setSelectedJpeg(0);
+    setScale(1);
   }, [variant]);
+
+  const handleWheel = (e) => {
+    e.preventDefault();
+    setScale((prevScale) => {
+      const step = e.deltaY < 0 ? 0.1 : -0.1;
+      const newScale = Math.min(3, Math.max(0.5, prevScale + step));
+      return parseFloat(newScale.toFixed(1));
+    });
+  };
 
   function handleMouseMoveRAF(e) {
     const el = containerRef.current;
@@ -112,25 +124,39 @@ export default function DetailPage() {
         {/* LEFT: JPEG viewer */}
         <div className="lg:col-span-2 space-y-4">
           <div
-            className="rounded-lg border border-neutral-200 bg-white overflow-hidden"
+            className="rounded-lg border border-neutral-200 bg-white overflow-hidden relative"
             style={{ borderWidth: "0.5px" }}
           >
             <div
-              style={{ overflow: 'hidden', cursor: 'zoom-in' }}
-              onMouseMove={handleMouseMove}
-              onMouseLeave={handleMouseLeave}
+              style={{ overflow: 'hidden', cursor: scale < 3 ? 'zoom-in' : 'zoom-out' }}
+              onWheel={handleWheel}
               className="aspect-[4/1] bg-neutral-100 flex items-center justify-center"
             >
               {mainSrc ? (
                 <img
                   src={mainSrc}
                   alt={`${variant} main`}
-                  style={{ width: '100%', display: 'block', ...zoomStyle }}
+                  style={{
+                    width: '100%',
+                    display: 'block',
+                    transform: `scale(${scale})`,
+                    transformOrigin: 'center center',
+                    transition: 'transform 0.1s ease',
+                  }}
                 />
               ) : (
                 <span className="text-neutral-300 text-sm">No JPEG</span>
               )}
             </div>
+            {scale !== 1 && (
+              <button
+                onClick={() => setScale(1)}
+                className="absolute bottom-2 right-2 bg-white/90 hover:bg-white text-neutral-800 text-xs px-2.5 py-1 rounded shadow-sm border border-neutral-200 transition font-medium z-10"
+                style={{ borderWidth: "0.5px" }}
+              >
+                Reset Zoom
+              </button>
+            )}
           </div>
 
           {/* Thumbnail strip (up to 3) */}
