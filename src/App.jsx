@@ -11,7 +11,7 @@ export default function App() {
         <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/90 backdrop-blur" style={{ borderBottomWidth: "0.5px" }}>
             <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2">
-              <img src="/logo.png" alt="SR Chains" className="h-7 w-7 object-cover rounded-md" />
+              <img src="/logo.jpg" alt="SR Chains" className="h-7 w-7 object-cover rounded-md" />
               <span className="font-semibold tracking-tight">SR Chains</span>
               <span className="text-neutral-400 text-sm hidden sm:inline">Anklet Catalog</span>
             </Link>
