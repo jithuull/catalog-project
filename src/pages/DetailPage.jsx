@@ -27,8 +27,16 @@ export default function DetailPage() {
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (rawRafRef.current) cancelAnimationFrame(rawRafRef.current);
     };
   }, []);
+
+  // RAW zoom refs/state
+  const rawContainerRef = useRef(null);
+  const rawRafRef = useRef(null);
+  const rawMouseRef = useRef({ xPercent: 50, yPercent: 50 });
+  const [rawIsZoomed, setRawIsZoomed] = useState(false);
+  const [rawZoomPos, setRawZoomPos] = useState({ xPercent: 50, yPercent: 50 });
 
   useEffect(() => {
     setSelectedJpeg(0);
@@ -47,6 +55,23 @@ export default function DetailPage() {
       rafRef.current = requestAnimationFrame(() => {
         setZoomPos(mouseRef.current);
         rafRef.current = null;
+      });
+    }
+  }
+
+  function handleRawMouseMove(e) {
+    const el = rawContainerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const xPercent = Math.max(0, Math.min(100, (x / rect.width) * 100));
+    const yPercent = Math.max(0, Math.min(100, (y / rect.height) * 100));
+    rawMouseRef.current = { xPercent, yPercent };
+    if (!rawRafRef.current) {
+      rawRafRef.current = requestAnimationFrame(() => {
+        setRawZoomPos(rawMouseRef.current);
+        rawRafRef.current = null;
       });
     }
   }
@@ -166,11 +191,32 @@ export default function DetailPage() {
               className="rounded-lg border border-neutral-200 bg-white overflow-hidden"
               style={{ borderWidth: "0.5px" }}
             >
-              <div className="aspect-[4/1] bg-neutral-100 flex items-center justify-center">
+              <div
+                ref={rawContainerRef}
+                onMouseMove={handleRawMouseMove}
+                onMouseEnter={() => setRawIsZoomed(true)}
+                onMouseLeave={() => setRawIsZoomed(false)}
+                className="relative aspect-[4/1] bg-neutral-100 flex items-center justify-center"
+              >
                 {v.raw ? (
                   <img src={imageUrl(v.raw, mock)} alt="RAW" className="h-full w-full object-contain" />
                 ) : (
                   <span className="text-neutral-300 text-sm">No RAW file</span>
+                )}
+
+                {rawIsZoomed && v.raw && (
+                  <div className="absolute top-0 left-full ml-4 w-72 h-20 overflow-hidden rounded-md border bg-white z-50">
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        backgroundImage: `url(${imageUrl(v.raw, mock)})`,
+                        backgroundRepeat: "no-repeat",
+                        backgroundSize: `${ZOOM_LEVEL * 100}%`,
+                        backgroundPosition: `${rawZoomPos.xPercent}% ${rawZoomPos.yPercent}%`,
+                      }}
+                    />
+                  </div>
                 )}
               </div>
             </div>
