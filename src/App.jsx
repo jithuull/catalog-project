@@ -14,9 +14,9 @@ export default function App() {
                 <img
                   src="/logo.jpg"
                   alt="SR Chains"
-                  className="h-10 w-10 object-contain rounded-md"
-                  width={40}
-                  height={40}
+                  className="h-14 w-14 object-contain rounded-md"
+                  width={56}
+                  height={56}
                   style={{ imageRendering: 'auto' }}
                 />
                 <span className="font-semibold tracking-tight text-lg">SR Chains</span>
