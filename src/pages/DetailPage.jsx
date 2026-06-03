@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useTree } from "../useTree.js";
-import { findVariant, imageUrl, videoUrl } from "../api.js";
+import { findProduct, findVariant, imageUrl, videoUrl } from "../api.js";
 import Breadcrumb from "../components/Breadcrumb.jsx";
 import { Loading } from "./Home.jsx";
 import { NotFound } from "./CategoryPage.jsx";
@@ -13,6 +13,7 @@ export default function DetailPage() {
   const { loading, mock, root } = useTree();
 
   const v = root && findVariant(root, category, code, variant);
+  const prod = root && findProduct(root, category, code);
 
   const [selectedJpeg, setSelectedJpeg] = useState(0);
 
@@ -161,19 +162,19 @@ export default function DetailPage() {
           <div>
             <div className="text-xs font-medium text-neutral-500 mb-2">Versions</div>
             <div className="flex flex-wrap gap-2">
-              {v.jpegs.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setSelectedJpeg(i)}
+              {prod?.variants.map((variantItem, i) => (
+                <Link
+                  key={variantItem.key}
+                  to={`/c/${encodeURIComponent(category)}/${encodeURIComponent(code)}/${encodeURIComponent(variantItem.key)}`}
                   className={`rounded-full border px-3 py-1 text-sm transition ${
-                    selectedJpeg === i
+                    variantItem.key === variant
                       ? "bg-neutral-900 text-white border-neutral-900"
                       : "bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50"
                   }`}
                   style={{ borderWidth: "0.5px" }}
                 >
                   Version {i + 1}
-                </button>
+                </Link>
               ))}
             </div>
           </div>

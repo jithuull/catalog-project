@@ -1,0 +1,9 @@
+# This repository does not use Python dependencies.
+# The app is built with React/Vite on the frontend and Node/Express for the backend.
+# Install project dependencies using npm instead:
+#   cd .\
+#   npm install
+#   cd backend
+#   npm install
+
+# No Python requirements are needed at this time.
