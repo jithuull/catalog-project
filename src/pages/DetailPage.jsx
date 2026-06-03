@@ -27,16 +27,11 @@ export default function DetailPage() {
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      if (rawRafRef.current) cancelAnimationFrame(rawRafRef.current);
     };
   }, []);
 
-  // RAW zoom refs/state
-  const rawContainerRef = useRef(null);
-  const rawRafRef = useRef(null);
-  const rawMouseRef = useRef({ xPercent: 50, yPercent: 50 });
-  const [rawIsZoomed, setRawIsZoomed] = useState(false);
-  const [rawZoomPos, setRawZoomPos] = useState({ xPercent: 50, yPercent: 50 });
+  // RAW CSS-transform zoom state
+  const [rawZoomStyle, setRawZoomStyle] = useState({});
 
   useEffect(() => {
     setSelectedJpeg(0);
@@ -77,22 +72,20 @@ export default function DetailPage() {
     setZoomStyle({ transform: 'scale(1)', transition: 'transform 0.3s ease' });
   };
 
-  function handleRawMouseMove(e) {
-    const el = rawContainerRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const xPercent = Math.max(0, Math.min(100, (x / rect.width) * 100));
-    const yPercent = Math.max(0, Math.min(100, (y / rect.height) * 100));
-    rawMouseRef.current = { xPercent, yPercent };
-    if (!rawRafRef.current) {
-      rawRafRef.current = requestAnimationFrame(() => {
-        setRawZoomPos(rawMouseRef.current);
-        rawRafRef.current = null;
-      });
-    }
-  }
+  const handleRawMouseMoveCSS = (e) => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - left) / width) * 100;
+    const y = ((e.clientY - top) / height) * 100;
+    setRawZoomStyle({
+      transformOrigin: `${x}% ${y}%`,
+      transform: 'scale(2.5)',
+      transition: 'transform 0.1s ease',
+    });
+  };
+
+  const handleRawMouseLeaveCSS = () => {
+    setRawZoomStyle({ transform: 'scale(1)', transition: 'transform 0.3s ease' });
+  };
 
   if (loading) return <Loading />;
   if (!v) return <NotFound label={`Variant "${variant}"`} />;
@@ -197,31 +190,15 @@ export default function DetailPage() {
               style={{ borderWidth: "0.5px" }}
             >
               <div
-                ref={rawContainerRef}
-                onMouseMove={handleRawMouseMove}
-                onMouseEnter={() => setRawIsZoomed(true)}
-                onMouseLeave={() => setRawIsZoomed(false)}
-                className="relative aspect-[4/1] bg-neutral-100 flex items-center justify-center"
+                style={{ overflow: 'hidden', cursor: 'zoom-in' }}
+                onMouseMove={handleRawMouseMoveCSS}
+                onMouseLeave={handleRawMouseLeaveCSS}
+                className="aspect-[4/1] bg-neutral-100 flex items-center justify-center"
               >
                 {v.raw ? (
-                  <img src={imageUrl(v.raw, mock)} alt="RAW" className="h-full w-full object-contain" />
+                  <img src={imageUrl(v.raw, mock)} alt="RAW" style={{ width: '100%', display: 'block', ...rawZoomStyle }} />
                 ) : (
                   <span className="text-neutral-300 text-sm">No RAW file</span>
-                )}
-
-                {rawIsZoomed && v.raw && (
-                  <div className="absolute top-0 left-full ml-4 w-72 h-20 overflow-hidden rounded-md border bg-white z-50">
-                    <div
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        backgroundImage: `url(${imageUrl(v.raw, mock)})`,
-                        backgroundRepeat: "no-repeat",
-                        backgroundSize: `${ZOOM_LEVEL * 100}%`,
-                        backgroundPosition: `${rawZoomPos.xPercent}% ${rawZoomPos.yPercent}%`,
-                      }}
-                    />
-                  </div>
                 )}
               </div>
             </div>
