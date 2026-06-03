@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useTree } from "../useTree.js";
 import { findVariant, imageUrl, videoUrl } from "../api.js";
@@ -6,15 +6,7 @@ import Breadcrumb from "../components/Breadcrumb.jsx";
 import { Loading } from "./Home.jsx";
 import { NotFound } from "./CategoryPage.jsx";
 
-const RATINGS = [
-  { id: "perfect", label: "Perfect", active: "bg-green-600 text-white border-green-600", idle: "text-green-700 border-green-300 hover:bg-green-50" },
-  { id: "bad", label: "Bad", active: "bg-red-600 text-white border-red-600", idle: "text-red-700 border-red-300 hover:bg-red-50" },
-  { id: "super", label: "Super", active: "bg-indigo-600 text-white border-indigo-600", idle: "text-indigo-700 border-indigo-300 hover:bg-indigo-50" },
-];
-
-function ratingKey(variantKey) {
-  return `srchains:rating:${variantKey}`;
-}
+// Ratings removed
 
 export default function DetailPage() {
   const { category, code, variant } = useParams();
@@ -23,21 +15,40 @@ export default function DetailPage() {
   const v = root && findVariant(root, category, code, variant);
 
   const [selectedJpeg, setSelectedJpeg] = useState(0);
-  const [rating, setRating] = useState(null);
+
+  // Zoom-on-hover state
+  const containerRef = useRef(null);
+  const rafRef = useRef(null);
+  const mouseRef = useRef({ xPercent: 50, yPercent: 50 });
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomPos, setZoomPos] = useState({ xPercent: 50, yPercent: 50 });
+  const ZOOM_LEVEL = 2.5; // 2x-3x as requested
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setSelectedJpeg(0);
-    if (variant) {
-      const stored = localStorage.getItem(ratingKey(variant));
-      setRating(stored || null);
-    }
   }, [variant]);
 
-  function chooseRating(id) {
-    const next = rating === id ? null : id;
-    setRating(next);
-    if (next) localStorage.setItem(ratingKey(variant), next);
-    else localStorage.removeItem(ratingKey(variant));
+  function handleMouseMove(e) {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const xPercent = Math.max(0, Math.min(100, (x / rect.width) * 100));
+    const yPercent = Math.max(0, Math.min(100, (y / rect.height) * 100));
+    mouseRef.current = { xPercent, yPercent };
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(() => {
+        setZoomPos(mouseRef.current);
+        rafRef.current = null;
+      });
+    }
   }
 
   if (loading) return <Loading />;
@@ -57,11 +68,7 @@ export default function DetailPage() {
 
       <div className="my-6 flex items-center justify-between flex-wrap gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{variant}</h1>
-        {rating && (
-          <span className="text-xs text-neutral-500">
-            Saved rating: <span className="font-medium capitalize text-neutral-800">{rating}</span>
-          </span>
-        )}
+        
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -71,11 +78,33 @@ export default function DetailPage() {
             className="rounded-lg border border-neutral-200 bg-white overflow-hidden"
             style={{ borderWidth: "0.5px" }}
           >
-            <div className="aspect-square bg-neutral-100 flex items-center justify-center">
+            <div
+              ref={containerRef}
+              onMouseMove={handleMouseMove}
+              onMouseEnter={() => setIsZoomed(true)}
+              onMouseLeave={() => setIsZoomed(false)}
+              className="relative aspect-[4/1] bg-neutral-100 flex items-center justify-center"
+            >
               {mainSrc ? (
                 <img src={mainSrc} alt={`${variant} main`} className="h-full w-full object-contain" />
               ) : (
                 <span className="text-neutral-300 text-sm">No JPEG</span>
+              )}
+
+              {/* Zoom box (separate panel to the right) */}
+              {isZoomed && mainSrc && (
+                <div className="absolute top-0 left-full ml-4 w-96 h-24 overflow-hidden rounded-md border bg-white z-50">
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      backgroundImage: `url(${mainSrc})`,
+                      backgroundRepeat: "no-repeat",
+                      backgroundSize: `${ZOOM_LEVEL * 100}%`,
+                      backgroundPosition: `${zoomPos.xPercent}% ${zoomPos.yPercent}%`,
+                    }}
+                  />
+                </div>
               )}
             </div>
           </div>
@@ -86,7 +115,7 @@ export default function DetailPage() {
               <button
                 key={i}
                 onClick={() => setSelectedJpeg(i)}
-                className={`aspect-square rounded-md overflow-hidden border bg-neutral-100 transition ${
+                className={`aspect-[4/1] rounded-md overflow-hidden border bg-neutral-100 transition ${
                   selectedJpeg === i ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-200 hover:border-neutral-400"
                 }`}
                 style={{ borderWidth: selectedJpeg === i ? "1px" : "0.5px" }}
@@ -97,7 +126,7 @@ export default function DetailPage() {
             {Array.from({ length: Math.max(0, 3 - v.jpegs.length) }).map((_, i) => (
               <div
                 key={`empty-${i}`}
-                className="aspect-square rounded-md border border-dashed border-neutral-200 flex items-center justify-center text-[11px] text-neutral-300"
+                className="aspect-[4/1] rounded-md border border-dashed border-neutral-200 flex items-center justify-center text-[11px] text-neutral-300"
                 style={{ borderWidth: "0.5px" }}
               >
                 empty
@@ -126,25 +155,7 @@ export default function DetailPage() {
             </div>
           </div>
 
-          {/* Rating buttons */}
-          <div>
-            <div className="text-xs font-medium text-neutral-500 mb-2">Rate this variant</div>
-            <div className="flex flex-wrap gap-2">
-              {RATINGS.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => chooseRating(r.id)}
-                  className={`rounded-md border px-4 py-1.5 text-sm font-medium transition ${
-                    rating === r.id ? r.active : `bg-white ${r.idle}`
-                  }`}
-                  style={{ borderWidth: rating === r.id ? "1px" : "0.5px" }}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[11px] text-neutral-400">Saved to your browser (localStorage) by variant.</p>
-          </div>
+          
         </div>
 
         {/* RIGHT: RAW + Video */}
@@ -155,7 +166,7 @@ export default function DetailPage() {
               className="rounded-lg border border-neutral-200 bg-white overflow-hidden"
               style={{ borderWidth: "0.5px" }}
             >
-              <div className="aspect-square bg-neutral-100 flex items-center justify-center">
+              <div className="aspect-[4/1] bg-neutral-100 flex items-center justify-center">
                 {v.raw ? (
                   <img src={imageUrl(v.raw, mock)} alt="RAW" className="h-full w-full object-contain" />
                 ) : (
@@ -172,9 +183,9 @@ export default function DetailPage() {
               style={{ borderWidth: "0.5px" }}
             >
               {v.video ? (
-                <video src={videoUrl(v.video, mock)} controls className="w-full aspect-square object-contain bg-black" />
+                <video src={videoUrl(v.video, mock)} controls className="w-full aspect-[4/1] object-contain bg-black" />
               ) : (
-                <div className="aspect-square flex items-center justify-center text-neutral-500 text-sm">
+                <div className="aspect-[4/1] flex items-center justify-center text-neutral-500 text-sm">
                   No video file
                 </div>
               )}
