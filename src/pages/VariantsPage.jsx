@@ -50,7 +50,7 @@ export default function VariantsPage() {
             className="group rounded-lg border border-neutral-200 bg-white overflow-hidden hover:shadow-sm transition"
             style={{ borderWidth: "0.5px" }}
           >
-            <div className="aspect-[4/1] bg-neutral-100 overflow-hidden">
+            <div className="aspect-[3/2] bg-neutral-100 overflow-hidden">
               {v.jpegs[0] ? (
                 <img
                   src={imageUrl(v.jpegs[0], mock)}

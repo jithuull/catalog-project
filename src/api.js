@@ -33,9 +33,36 @@ export async function getTree() {
     clearTimeout(t);
     if (!res.ok) throw new Error("bad status");
     const data = await res.json();
-    cache = { mock: false, root: data };
+    
+    // Map the new backend schema to the format expected by the React frontend components
+    const mappedCategories = (data.categories || []).map((cat) => {
+      const products = (cat.codes || []).map((c) => {
+        const variants = (c.variants || []).map((v) => {
+          return {
+            key: v.variant,
+            jpegs: v.jpgImages || [],
+            raw: (v.rawImages && v.rawImages[0]) || null,
+            video: null
+          };
+        });
+        return {
+          code: c.code,
+          weight: null,
+          variantCount: variants.length,
+          variants
+        };
+      });
+      return {
+        name: cat.name,
+        productCount: products.length,
+        products
+      };
+    });
+
+    cache = { mock: false, root: { categories: mappedCategories } };
     return cache;
-  } catch {
+  } catch (err) {
+    console.error("Fetch tree error, falling back to mock:", err);
     cache = { mock: true, root: MOCK_TREE };
     return cache;
   }

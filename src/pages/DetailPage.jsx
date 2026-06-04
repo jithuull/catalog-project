@@ -107,9 +107,9 @@ export default function DetailPage() {
         
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* LEFT: JPEG viewer */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="space-y-4">
           <div
             className="rounded-lg border border-neutral-200 bg-white overflow-hidden"
             style={{ borderWidth: "0.5px" }}
@@ -118,13 +118,13 @@ export default function DetailPage() {
               style={{ overflow: 'hidden', cursor: 'zoom-in' }}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
-              className="aspect-[4/1] bg-neutral-100 flex items-center justify-center"
+              className="aspect-[3/2] bg-neutral-100 flex items-center justify-center"
             >
               {mainSrc ? (
                 <img
                   src={mainSrc}
                   alt={`${variant} main`}
-                  style={{ width: '100%', display: 'block', ...zoomStyle }}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', ...zoomStyle }}
                 />
               ) : (
                 <span className="text-neutral-300 text-sm">No JPEG</span>
@@ -132,13 +132,13 @@ export default function DetailPage() {
             </div>
           </div>
 
-          {/* Thumbnail strip (up to 3) */}
-          <div className="grid grid-cols-3 gap-3">
-            {v.jpegs.slice(0, 3).map((src, i) => (
+          {/* Thumbnail strip (shows all variant images) */}
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+            {v.jpegs.map((src, i) => (
               <button
                 key={i}
                 onClick={() => setSelectedJpeg(i)}
-                className={`aspect-[4/1] rounded-md overflow-hidden border bg-neutral-100 transition ${
+                className={`aspect-[3/2] rounded-md overflow-hidden border bg-neutral-100 transition ${
                   selectedJpeg === i ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-200 hover:border-neutral-400"
                 }`}
                 style={{ borderWidth: selectedJpeg === i ? "1px" : "0.5px" }}
@@ -146,15 +146,14 @@ export default function DetailPage() {
                 <img src={imageUrl(src, mock)} alt={`thumb ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
               </button>
             ))}
-            {Array.from({ length: Math.max(0, 3 - v.jpegs.length) }).map((_, i) => (
+            {v.jpegs.length === 0 && (
               <div
-                key={`empty-${i}`}
-                className="aspect-[4/1] rounded-md border border-dashed border-neutral-200 flex items-center justify-center text-[11px] text-neutral-300"
+                className="col-span-full py-4 rounded-md border border-dashed border-neutral-200 flex items-center justify-center text-xs text-neutral-300"
                 style={{ borderWidth: "0.5px" }}
               >
-                empty
+                No thumbnail images available
               </div>
-            ))}
+            )}
           </div>
 
           {/* Version switcher pills */}
@@ -193,10 +192,10 @@ export default function DetailPage() {
                 style={{ overflow: 'hidden', cursor: 'zoom-in' }}
                 onMouseMove={handleRawMouseMoveCSS}
                 onMouseLeave={handleRawMouseLeaveCSS}
-                className="aspect-[4/1] bg-neutral-100 flex items-center justify-center"
+                className="aspect-[3/2] bg-neutral-100 flex items-center justify-center"
               >
                 {v.raw ? (
-                  <img src={imageUrl(v.raw, mock)} alt="RAW" style={{ width: '100%', display: 'block', ...rawZoomStyle }} />
+                  <img src={imageUrl(v.raw, mock)} alt="RAW" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', ...rawZoomStyle }} />
                 ) : (
                   <span className="text-neutral-300 text-sm">No RAW file</span>
                 )}
@@ -211,9 +210,9 @@ export default function DetailPage() {
               style={{ borderWidth: "0.5px" }}
             >
               {v.video ? (
-                <video src={videoUrl(v.video, mock)} controls className="w-full aspect-[4/1] object-contain bg-black" />
+                <video src={videoUrl(v.video, mock)} controls className="w-full aspect-[3/2] object-contain bg-black" />
               ) : (
-                <div className="aspect-[4/1] flex items-center justify-center text-neutral-500 text-sm">
+                <div className="aspect-[3/2] flex items-center justify-center text-neutral-500 text-sm">
                   No video file
                 </div>
               )}
