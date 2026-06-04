@@ -71,12 +71,37 @@ export default function DetailPage() {
     setJpegScale(1);
   };
 
-  const handleWheel = (e) => {
-    setJpegScale(prev => {
-      const newScale = e.deltaY < 0 ? prev + 0.5 : prev - 0.5;
-      return Math.max(1, Math.min(newScale, 10));
-    });
-  };
+  const jpegRef = useRef(null);
+  const rawRef = useRef(null);
+
+  useEffect(() => {
+    const handleJpegWheel = (e) => {
+      e.preventDefault();
+      setJpegScale(prev => {
+        const newScale = e.deltaY < 0 ? prev + 0.5 : prev - 0.5;
+        return Math.max(1, Math.min(newScale, 10));
+      });
+    };
+
+    const handleRawWheel = (e) => {
+      e.preventDefault();
+      setRawScale(prev => {
+        const newScale = e.deltaY < 0 ? prev + 0.5 : prev - 0.5;
+        return Math.max(1, Math.min(newScale, 10));
+      });
+    };
+
+    const jEl = jpegRef.current;
+    const rEl = rawRef.current;
+
+    if (jEl) jEl.addEventListener('wheel', handleJpegWheel, { passive: false });
+    if (rEl) rEl.addEventListener('wheel', handleRawWheel, { passive: false });
+
+    return () => {
+      if (jEl) jEl.removeEventListener('wheel', handleJpegWheel);
+      if (rEl) rEl.removeEventListener('wheel', handleRawWheel);
+    };
+  }, [loading, v]);
 
   const handleRawMouseMoveCSS = (e) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
@@ -88,13 +113,6 @@ export default function DetailPage() {
 
   const handleRawMouseLeaveCSS = () => {
     setRawScale(1);
-  };
-
-  const handleRawWheel = (e) => {
-    setRawScale(prev => {
-      const newScale = e.deltaY < 0 ? prev + 0.5 : prev - 0.5;
-      return Math.max(1, Math.min(newScale, 10));
-    });
   };
 
   const zoomStyle = {
@@ -137,10 +155,10 @@ export default function DetailPage() {
             style={{ borderWidth: "0.5px" }}
           >
             <div
+              ref={jpegRef}
               style={{ overflow: 'hidden', cursor: 'zoom-in' }}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
-              onWheel={handleWheel}
               className="aspect-[3/2] bg-neutral-100 flex items-center justify-center"
             >
               {mainSrc ? (
@@ -212,10 +230,10 @@ export default function DetailPage() {
               style={{ borderWidth: "0.5px" }}
             >
               <div
+                ref={rawRef}
                 style={{ overflow: 'hidden', cursor: 'zoom-in' }}
                 onMouseMove={handleRawMouseMoveCSS}
                 onMouseLeave={handleRawMouseLeaveCSS}
-                onWheel={handleRawWheel}
                 className="aspect-[3/2] bg-neutral-100 flex items-center justify-center"
               >
                 {v.raw ? (
