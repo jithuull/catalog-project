@@ -4,15 +4,11 @@ const fs = require("fs");
 const path = require("path");
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
 const ROOT = process.env.CATALOG_PATH || "\\\\192.168.1.71\\sharedwork\\catalog\\";
 
 // Enable CORS for http://localhost:5173
-app.use(
-  cors({
-    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
-  })
-);
+app.use(cors());
 
 // Helper to check if directory
 function isDir(p) {
@@ -197,7 +193,22 @@ app.get("/api/image", (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Express server running on port: ${PORT}`);
-  console.log(`Root catalog path: ${ROOT}`);
-});
+function startServer(port) {
+  const server = app.listen(port, () => {
+    console.log(`Express server running on port: ${port}`);
+    console.log(`Root catalog path: ${ROOT}`);
+  });
+
+  server.on("error", (err) => {
+    if (err && err.code === "EADDRINUSE") {
+      console.warn(`Port ${port} in use, trying port ${port + 1}...`);
+      // try next port
+      startServer(port + 1);
+    } else {
+      console.error("Server error:", err);
+      process.exit(1);
+    }
+  });
+}
+
+startServer(PORT);

@@ -6,7 +6,7 @@
 // When the backend is NOT reachable (for example in this hosted preview),
 // the app falls back to bundled mock data so the UI can still be explored.
 
-export const API_BASE = "http://localhost:3001";
+export let API_BASE = `http://${window.location.hostname}:3001`;
 
 /* ----------------------------- Image / video URLs ----------------------------- */
 
@@ -26,46 +26,55 @@ let cache = null;
 
 export async function getTree() {
   if (cache) return cache;
-  try {
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 2500);
-    const res = await fetch(`${API_BASE}/api/tree`, { signal: controller.signal });
-    clearTimeout(t);
-    if (!res.ok) throw new Error("bad status");
-    const data = await res.json();
-    
-    // Map the new backend schema to the format expected by the React frontend components
-    const mappedCategories = (data.categories || []).map((cat) => {
-      const products = (cat.codes || []).map((c) => {
-        const variants = (c.variants || []).map((v) => {
+  
+  for (let port = 3001; port <= 3005; port++) {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 10000); // Increased timeout to 10s for network drive
+      const testBase = `http://${window.location.hostname}:${port}`;
+      const res = await fetch(`${testBase}/api/tree`, { signal: controller.signal });
+      clearTimeout(t);
+      if (!res.ok) continue;
+      
+      API_BASE = testBase; // found the right port
+      const data = await res.json();
+      
+      // Map the new backend schema to the format expected by the React frontend components
+      const mappedCategories = (data.categories || []).map((cat) => {
+        const products = (cat.codes || []).map((c) => {
+          const variants = (c.variants || []).map((v) => {
+            return {
+              key: v.variant,
+              jpegs: v.jpgImages || [],
+              raw: (v.rawImages && v.rawImages[0]) || null,
+              video: null
+            };
+          });
           return {
-            key: v.variant,
-            jpegs: v.jpgImages || [],
-            raw: (v.rawImages && v.rawImages[0]) || null,
-            video: null
+            code: c.code,
+            weight: null,
+            variantCount: variants.length,
+            variants
           };
         });
         return {
-          code: c.code,
-          weight: null,
-          variantCount: variants.length,
-          variants
+          name: cat.name,
+          productCount: products.length,
+          products
         };
       });
-      return {
-        name: cat.name,
-        productCount: products.length,
-        products
-      };
-    });
 
-    cache = { mock: false, root: { categories: mappedCategories } };
-    return cache;
-  } catch (err) {
-    console.error("Fetch tree error, falling back to mock:", err);
-    cache = { mock: true, root: MOCK_TREE };
-    return cache;
+      cache = { mock: false, root: { categories: mappedCategories } };
+      return cache;
+    } catch (err) {
+      // Continue to next port if fetch fails
+      console.warn(`Fetch failed on port ${port}`);
+    }
   }
+
+  console.error("Fetch tree error on all ports, falling back to mock.");
+  cache = { mock: true, root: MOCK_TREE };
+  return cache;
 }
 
 /* --------------------------------- Mock data --------------------------------- */

@@ -30,8 +30,6 @@ export default function DetailPage() {
     };
   }, []);
 
-  // RAW CSS-transform zoom state
-  const [rawZoomStyle, setRawZoomStyle] = useState({});
 
   useEffect(() => {
     setSelectedJpeg(0);
@@ -54,37 +52,61 @@ export default function DetailPage() {
     }
   }
 
-  // CSS-transform zoom handlers for main JPEG
-  const [zoomStyle, setZoomStyle] = useState({});
+  // Zoom scale state for scroll
+  const [jpegScale, setJpegScale] = useState(1);
+  const [jpegOrigin, setJpegOrigin] = useState({ x: 50, y: 50 });
+  
+  const [rawScale, setRawScale] = useState(1);
+  const [rawOrigin, setRawOrigin] = useState({ x: 50, y: 50 });
 
   const handleMouseMove = (e) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - left) / width) * 100;
     const y = ((e.clientY - top) / height) * 100;
-    setZoomStyle({
-      transformOrigin: `${x}% ${y}%`,
-      transform: 'scale(2.5)',
-      transition: 'transform 0.1s ease',
-    });
+    setJpegOrigin({ x, y });
+    if (jpegScale === 1) setJpegScale(2.5);
   };
 
   const handleMouseLeave = () => {
-    setZoomStyle({ transform: 'scale(1)', transition: 'transform 0.3s ease' });
+    setJpegScale(1);
+  };
+
+  const handleWheel = (e) => {
+    setJpegScale(prev => {
+      const newScale = e.deltaY < 0 ? prev + 0.5 : prev - 0.5;
+      return Math.max(1, Math.min(newScale, 10));
+    });
   };
 
   const handleRawMouseMoveCSS = (e) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - left) / width) * 100;
     const y = ((e.clientY - top) / height) * 100;
-    setRawZoomStyle({
-      transformOrigin: `${x}% ${y}%`,
-      transform: 'scale(2.5)',
-      transition: 'transform 0.1s ease',
-    });
+    setRawOrigin({ x, y });
+    if (rawScale === 1) setRawScale(2.5);
   };
 
   const handleRawMouseLeaveCSS = () => {
-    setRawZoomStyle({ transform: 'scale(1)', transition: 'transform 0.3s ease' });
+    setRawScale(1);
+  };
+
+  const handleRawWheel = (e) => {
+    setRawScale(prev => {
+      const newScale = e.deltaY < 0 ? prev + 0.5 : prev - 0.5;
+      return Math.max(1, Math.min(newScale, 10));
+    });
+  };
+
+  const zoomStyle = {
+    transformOrigin: `${jpegOrigin.x}% ${jpegOrigin.y}%`,
+    transform: `scale(${jpegScale})`,
+    transition: 'transform 0.1s ease',
+  };
+
+  const rawZoomStyle = {
+    transformOrigin: `${rawOrigin.x}% ${rawOrigin.y}%`,
+    transform: `scale(${rawScale})`,
+    transition: 'transform 0.1s ease',
   };
 
   if (loading) return <Loading />;
@@ -118,6 +140,7 @@ export default function DetailPage() {
               style={{ overflow: 'hidden', cursor: 'zoom-in' }}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
+              onWheel={handleWheel}
               className="aspect-[3/2] bg-neutral-100 flex items-center justify-center"
             >
               {mainSrc ? (
@@ -192,6 +215,7 @@ export default function DetailPage() {
                 style={{ overflow: 'hidden', cursor: 'zoom-in' }}
                 onMouseMove={handleRawMouseMoveCSS}
                 onMouseLeave={handleRawMouseLeaveCSS}
+                onWheel={handleRawWheel}
                 className="aspect-[3/2] bg-neutral-100 flex items-center justify-center"
               >
                 {v.raw ? (
